@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Relativistic interest calculator</title>
+<meta name="claude:search" content="An interactive calculator showing how compound interest grows differently on Earth's clock and on a fast-moving traveler's clock because of special relativity. Enter distance, speed, interest rate and principal to see the Lorentz factor, both elapsed times, both balances and a chart of the interest gap across speeds. Includes a gravitational time dilation section on a planet near a black hole and the formulas used. Styled like a clean scientific plate.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Literata:opsz,wght@7..72,400;7..72,600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1217);--ink:light-dark(#10131a,#e8eaef);--mute:light-dark(#5b6170,#9aa1ae);--line:light-dark(#e3e5ea,#262b35);--panel:light-dark(#f6f7f9,#161a21);--red:light-dark(#c1121f,#ff5a63);--blue:light-dark(#0b4f8a,#5aa8f0)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16.5px/1.55 Literata,Georgia,serif;overflow-x:clip}
+h1,h2{font-weight:600;line-height:1.05;margin:0 0 12px}h1{font-size:clamp(32px,5vw,50px)}h2{font-size:clamp(24px,3vw,32px)}
+.wrap{max-width:1240px;margin:0 auto;padding:0 20px}section{padding:40px 0;border-top:1px solid var(--line)}
+p{max-width:68ch}.mute{color:var(--mute)}.red{color:var(--red)}.blue{color:var(--blue)}
+code{font-size:15px;overflow-wrap:anywhere}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding:36px 0 20px}header p{margin:0;font-size:18px}
+</style>
+<header class="wrap">
+<h1>Compound interest at the speed of light</h1>
+<p class="mute">Money earns interest by the clock it sits next to. Send a traveler near light speed and two clocks, two balances, disagree.</p>
+</header>
+
+<style>
+.calc{display:grid;grid-template-columns:minmax(0,320px) minmax(0,1fr);gap:28px;padding-bottom:40px}
+@media(max-width:780px){.calc{grid-template-columns:minmax(0,1fr)}}
+form{background:var(--panel);padding:20px;border-radius:6px}
+label{display:block;font-size:14px;color:var(--mute);margin:0 0 14px}
+input{display:block;width:100%;margin-top:4px;font:16px Literata,Georgia,serif;padding:10px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);min-height:44px}
+input:focus-visible,button:focus-visible{outline:2px solid var(--blue);outline-offset:2px}
+.presets{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+button{font:14px Literata,Georgia,serif;min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--ink);cursor:pointer}
+button:hover{border-color:var(--blue)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:20px;margin-bottom:26px}
+.fig b{display:block;font-size:clamp(28px,4vw,42px);font-weight:600;line-height:1.1}.fig span{font-size:14px;color:var(--mute)}
+.clock{margin:0 0 14px}.clock .lab{display:flex;justify-content:space-between;gap:10px;font-size:15px;flex-wrap:wrap}
+.bar{height:22px;background:var(--panel);border-radius:3px;overflow:hidden;margin-top:4px}.bar i{display:block;height:100%}
+.note{font-size:15px;color:var(--mute);margin-top:18px}
+</style>
+<main class="wrap calc">
+<form id="f">
+<label>Distance one way (light years)<input id="d" type="number" step="any" min="0" value="4.37"></label>
+<label>Speed (fraction of c, below 1)<input id="v" type="number" step="any" min="0" max="0.9999999" value="0.9"></label>
+<label>Annual interest rate (%)<input id="r" type="number" step="any" min="0" value="5"></label>
+<label>Deposit ($)<input id="p" type="number" step="any" min="0" value="1000"></label>
+<span style="font-size:14px" class="mute">Trips</span>
+<div class="presets" id="pre"></div>
+</form>
+<div>
+<div class="figs">
+<div class="fig"><b id="g"></b><span>Lorentz factor γ</span></div>
+<div class="fig"><b id="be" class="blue"></b><span>Balance on Earth's clock</span></div>
+<div class="fig"><b id="bt" class="red"></b><span>Balance on the traveler's clock</span></div>
+<div class="fig"><b id="gap"></b><span>Interest gap</span></div>
+</div>
+<div class="clock"><div class="lab"><span>Earth clock, round trip</span><b id="te"></b></div><div class="bar"><i id="xe" style="background:var(--blue);width:100%"></i></div></div>
+<div class="clock"><div class="lab"><span>Traveler clock, round trip</span><b id="tt"></b></div><div class="bar"><i id="xt" style="background:var(--red)"></i></div></div>
+<p class="note" id="say"></p>
+</div>
+</main>
+
+<style>
+#chart{width:100%;height:340px;display:block}
+.key{display:flex;gap:20px;flex-wrap:wrap;font-size:14px}.key i{display:inline-block;width:18px;height:3px;vertical-align:middle;margin-right:6px}
+</style>
+<section class="wrap">
+<h2>The gap widens as the ship approaches c, but not everywhere</h2>
+<p class="mute">For the distance, rate and deposit above, the interest gap at every speed from 0.1c to 0.999c. The dot marks the speed you entered.</p>
+<div class="key"><span><i style="background:var(--red)"></i>Interest gap ($, left)</span><span><i style="background:var(--blue)"></i>Traveler's clock as a share of Earth's (right)</span></div>
+<svg id="chart" role="img" aria-label="Chart of the interest gap against ship speed"></svg>
+<p>Close to c the clocks split sharply, so the gap climbs. At low speeds it climbs too, for a different reason: the trip takes so long on both clocks that even a small difference in time compounds into a large dollar difference. The gap is smallest somewhere in between, <b id="min"></b>.</p>
+</section>
+
+<style>
+.two{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:28px;align-items:start}
+@media(max-width:780px){.two{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="wrap">
+<h2>Miller's planet: gravity slows clocks too</h2>
+<p>In <i>Interstellar</i>, every hour on Miller's planet, deep in the gravity well of the black hole Gargantua, equals seven years on Earth, a factor of about 61,000. This is gravitational time dilation rather than speed. The deposit and rate from the calculator above apply here.</p>
+<div class="two">
+<form onsubmit="return false"><label>Hours spent on Miller's planet<input id="h" type="number" step="any" min="0" value="3.25"></label></form>
+<div class="figs">
+<div class="fig"><b id="me"></b><span>Earth years that pass</span></div>
+<div class="fig"><b id="mbe" class="blue"></b><span>Balance in an Earth bank</span></div>
+<div class="fig"><b id="mbt" class="red"></b><span>Balance in a bank on the planet</span></div>
+</div>
+</div>
+</section>
+
+<style>
+.math{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:24px}
+.math div{background:var(--panel);padding:18px;border-radius:6px}.math h3{font-size:17px;margin:0 0 6px}.math p{margin:0}
+ul{padding-left:20px;max-width:68ch}
+</style>
+<section class="wrap">
+<h2>How it works</h2>
+<div class="math">
+<div><h3>Lorentz factor</h3><p><code>γ = 1 / √(1 − v²)</code>, with v as a fraction of the speed of light.</p></div>
+<div><h3>Two clocks</h3><p>Earth: <code>t = 2 × distance / v</code>. Traveler: <code>t′ = t / γ</code>.</p></div>
+<div><h3>Two balances</h3><p><code>B = P × (1 + r)<sup>t</sup></code> on each clock, compounded annually, including fractions of a year.</p></div>
+<div><h3>Gravity (Miller's planet)</h3><p>One planet hour = 7 Earth years, so <code>t<sub>Earth</sub> = 7 × hours</code> and <code>t<sub>planet</sub> = hours / 8,766</code>.</p></div>
+</div>
+<p>This follows Krugman's (1978) argument that interest on goods in transit should be charged by the time that passes on the planets trading them, not the time experienced on board the ship.</p>
+<p><b>Simplifying assumptions.</b> The ship moves at a constant speed for the entire trip, with no time spent accelerating, turning around or slowing down. The interest rate stays fixed and compounds once a year. Distances are measured in Earth's frame. The Mars trip uses an approximate Hohmann transfer path length and average speed.</p>
+<p class="mute">Sources: Krugman, P. (1978), "The Theory of Interstellar Trade." Thorne, K. (2014), <i>The Science of Interstellar</i>.</p>
+</section>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const trips=[
+ {n:'Alpha Centauri at 0.9c',d:4.37,v:0.9},
+ {n:'Mars (Hohmann transfer)',d:6.27e-5,v:8.8e-5},
+ {n:'TRAPPIST-1 at 0.99c',d:40.7,v:0.99},
+ {n:'Galactic center at 0.9999c',d:26000,v:0.9999}];
+$('pre').innerHTML=trips.map((t,i)=>`<button type="button" data-i="${i}">${t.n}</button>`).join('');
+$('pre').onclick=e=>{const b=e.target.closest('button');if(!b)return;const t=trips[b.dataset.i];$('d').value=t.d;$('v').value=t.v;run()};
+
+const money=x=>{if(!isFinite(x))return '∞';const a=Math.abs(x);
+ if(a>=1e9)return '$'+x.toExponential(2).replace('e+',' × 10^');
+ if(a>=0.01||a===0)return '$'+x.toLocaleString('en-US',{minimumFractionDigits:a<1e5?2:0,maximumFractionDigits:a<1e5?2:0});
+ return '$'+x.toExponential(2).replace('e-',' × 10^-')};
+const yrs=t=>{if(t>=1)return t.toLocaleString('en-US',{maximumFractionDigits:2})+' years';
+ const d=t*365.25;if(d>=1)return d.toFixed(1)+' days';const s=d*86400;return s>=1?s.toFixed(1)+' seconds':s.toExponential(2)+' seconds'};
+
+// numerically stable pieces
+const calc=(d,v,r,p)=>{const s=Math.sqrt(1-v*v),g=1/s,oneMinus=v*v/(1+s);
+ const tE=2*d/v,tT=tE*s,dt=tE*oneMinus,L=Math.log1p(r);
+ const bT=p*Math.exp(L*tT),bE=p*Math.exp(L*tE),gap=bT*Math.expm1(L*dt);
+ return {g,tE,tT,dt,bE,bT,gap}};
+
+const read=()=>{const d=+$('d').value,v=+$('v').value,r=+$('r').value/100,p=+$('p').value;
+ return (d>0&&v>0&&v<1&&r>=0&&p>=0)?{d,v,r,p}:null};
+
+function run(){
+ const q=read();if(!q){$('say').textContent='Enter a distance above 0, a speed between 0 and 1, and a rate and deposit of 0 or more.';return}
+ const o=calc(q.d,q.v,q.r,q.p);
+ $('g').textContent=o.g<1.0001?o.g.toFixed(9):o.g.toFixed(2);
+ $('be').textContent=money(o.bE);$('bt').textContent=money(o.bT);$('gap').textContent=money(o.gap);
+ $('te').textContent=yrs(o.tE);$('tt').textContent=yrs(o.tT);
+ $('xt').style.width=(100*o.tT/o.tE)+'%';
+ $('say').textContent=`The traveler ages ${yrs(o.dt)} less than Earth does. A deposit held on board earns ${money(o.gap)} less interest than the same deposit left on Earth.`;
+ draw();miller();
+}
+
+function miller(){const h=+$('h').value,r=+$('r').value/100,p=+$('p').value;if(!(h>=0))return;
+ const tE=7*h,tP=h/8766,L=Math.log1p(r);
+ $('me').textContent=tE.toLocaleString('en-US',{maximumFractionDigits:2});
+ $('mbe').textContent=money(p*Math.exp(L*tE));$('mbt').textContent=money(p*Math.exp(L*tP))}
+
+const svg=$('chart');
+function draw(){const q=read();if(!q)return;
+ const W=svg.clientWidth||700,H=340,m={l:70,r:52,t:14,b:40},iw=W-m.l-m.r,ih=H-m.t-m.b;
+ const pts=[];for(let i=0;i<=200;i++){const v=0.1+(0.999-0.1)*i/200;const o=calc(q.d,v,q.r,q.p);pts.push({v,gap:o.gap,sh:o.tT/o.tE})}
+ const fin=pts.filter(p=>isFinite(p.gap));const ymax=Math.max(...fin.map(p=>p.gap))*1.08||1;
+ const x=v=>m.l+(v-0.1)/(0.999-0.1)*iw,y=g=>m.t+ih-g/ymax*ih,y2=s=>m.t+ih-s*ih;
+ const nice=n=>{const e=10**Math.floor(Math.log10(n)),f=n/e;return (f<1.5?1:f<3?2:f<7?5:10)*e};
+ const step=nice(ymax/4);let grid='';
+ for(let g=0;g<=ymax;g+=step){grid+=`<line x1="${m.l}" x2="${m.l+iw}" y1="${y(g)}" y2="${y(g)}" stroke="var(--line)"/><text x="${m.l-8}" y="${y(g)+4}" text-anchor="end">${money(g).replace('.00','')}</text>`}
+ for(const s of [0,.25,.5,.75,1])grid+=`<text x="${m.l+iw+8}" y="${y2(s)+4}">${s*100}%</text>`;
+ for(const v of [0.1,0.3,0.5,0.7,0.9])grid+=`<text x="${x(v)}" y="${H-14}" text-anchor="middle">${v}c</text>`;
+ const path=(f,k)=>fin.map((p,i)=>(i?'L':'M')+x(p.v).toFixed(1)+' '+f(p[k]).toFixed(1)).join('');
+ let dot='';if(q.v>=0.1&&q.v<=0.999){const o=calc(q.d,q.v,q.r,q.p);dot=`<circle cx="${x(q.v)}" cy="${y(o.gap)}" r="6" fill="var(--red)" stroke="var(--bg)" stroke-width="2"/>`}
+ svg.setAttribute('viewBox',`0 0 ${W} ${H}`);
+ svg.innerHTML=`<g font-size="12" fill="var(--mute)" font-family="Literata,Georgia,serif">${grid}</g>
+ <path d="${path(y2,'sh')}" fill="none" stroke="var(--blue)" stroke-width="2"/>
+ <path d="${path(y,'gap')}" fill="none" stroke="var(--red)" stroke-width="2.5"/>${dot}`;
+ const mn=fin.reduce((a,b)=>b.gap<a.gap?b:a);
+ $('min').textContent=`around ${mn.v.toFixed(2)}c, at ${money(mn.gap)}, for this trip`;
+}
+
+$('f').addEventListener('input',run);$('f').addEventListener('submit',e=>e.preventDefault());$('h').addEventListener('input',miller);
+const ro=new ResizeObserver(draw);ro.observe(svg);
+run();
+}
+</script>
+</body>
+</html>
